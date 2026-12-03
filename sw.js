@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde l'app en cache. Change VERSION à chaque mise à jour des fichiers. */
-const VERSION = 'mini-jeux-v2';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'jeux-classiques.js', 'jeux-nouveaux.js', 'jeux-satisfaisants.js', 'jeux-a-deux.js', 'jeux-io.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const VERSION = 'mini-jeux-v3';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'jeux-classiques.js', 'jeux-nouveaux.js', 'jeux-satisfaisants.js', 'jeux-a-deux.js', 'jeux-io.js', 'i18n.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

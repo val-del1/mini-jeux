@@ -421,7 +421,7 @@ MJ.add('trou', {
       state = 'over'; const s = size(me); if (s > best) { best = s; store.set('trou_best', best); }
       const rank = holes.filter(h => h.alive || h.me).sort((a, b) => b.r - a.r).indexOf(me) + 1;
       MJ.tone(timeUp ? 660 : 150, .4, timeUp ? 'sine' : 'sawtooth', .1); stats();
-      sh.txt.textContent = (timeUp ? 'Temps écoulé ! Tu finis ' + (rank === 1 ? '1er' : rank + 'e') + ' avec une taille de ' + s + '.' : by + ' t’a avalé ! Taille : ' + s + '.') + ' Record : ' + best + '.';
+      sh.txt.textContent = (timeUp ? 'Temps écoulé ! Tu finis ' + (window.I18N && I18N.lang === 'en' ? rank + (['th', 'st', 'nd', 'rd'][rank % 10 < 4 && (rank < 11 || rank > 13) ? rank % 10 : 0]) : rank === 1 ? '1er' : rank + 'e') + ' avec une taille de ' + s + '.' : by + ' t’a avalé ! Taille : ' + s + '.') + ' Record : ' + best + '.';
       sh.go.textContent = 'Rejouer'; sh.ov.hidden = false;
     }
     function drawObj(ctx, o) {

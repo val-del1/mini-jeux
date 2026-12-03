@@ -2,7 +2,8 @@
 (() => {
 const { store, ui, rnd, shuffle, KEYS, col, swipe, plural } = MJ;
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-const AZERTY = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
+const EN = !!(window.I18N && I18N.lang === 'en'), tr = EN ? I18N.tr : x => x;
+const AZERTY = EN ? ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'] : ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
 
 /* ---------- Démineur ---------- */
 MJ.add('demineur', {
@@ -164,7 +165,14 @@ MJ.add('pendu', {
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><g stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><path d="M18 104H80M34 104V16H86V26M34 38L56 16"/></g><g stroke="#ffd23f" stroke-width="5" stroke-linecap="round" fill="none"><circle cx="86" cy="36" r="10"/><path d="M86 46V72M86 54L74 64M86 54L98 64M86 72L76 88"/></g><g fill="#fff" font-family="Fredoka,sans-serif" font-weight="700" font-size="20" text-anchor="middle"><text x="118" y="80">P</text><text x="138" y="80"> </text><text x="158" y="80">N</text><text x="178" y="80"> </text></g><path d="M110 86h16M130 86h16M150 86h16M170 86h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
   rec() { const t = store.get('pendu_t', null); return t && t.w ? plural(t.w, 'mot trouvé', 'mots trouvés') : null; },
   init(root) {
-    const WORDS = {
+    const WORDS = EN ? {
+      'Animals': ['ELEPHANT', 'GIRAFFE', 'KANGAROO', 'CROCODILE', 'BUTTERFLY', 'HEDGEHOG', 'DOLPHIN', 'SQUIRREL', 'PENGUIN', 'TORTOISE', 'HIPPOPOTAMUS', 'OCTOPUS'],
+      'Fruit and vegetables': ['PINEAPPLE', 'RASPBERRY', 'CARROT', 'EGGPLANT', 'CHERRY', 'PUMPKIN', 'TANGERINE', 'ARTICHOKE', 'BROCCOLI', 'BLUEBERRY'],
+      'Jobs': ['BAKER', 'FIREFIGHTER', 'ASTRONAUT', 'GARDENER', 'PHARMACIST', 'MUSICIAN', 'ARCHITECT', 'CARPENTER', 'PLUMBER', 'JOURNALIST'],
+      'Countries': ['ARGENTINA', 'AUSTRALIA', 'NORWAY', 'PORTUGAL', 'JAPAN', 'MEXICO', 'SWITZERLAND', 'CANADA', 'ICELAND', 'MOROCCO'],
+      'Objects': ['UMBRELLA', 'COMPUTER', 'TELESCOPE', 'COMPASS', 'LAMPPOST', 'SCOOTER', 'CLOCK', 'ACCORDION', 'VACUUM', 'SAUCEPAN'],
+      'Sports': ['CLIMBING', 'BADMINTON', 'SWIMMING', 'HANDBALL', 'FENCING', 'DIVING', 'CYCLING', 'SKATEBOARD']
+    } : {
       'Animaux': ['ELEPHANT', 'GIRAFE', 'KANGOUROU', 'CROCODILE', 'PAPILLON', 'HERISSON', 'DAUPHIN', 'ECUREUIL', 'PINGOUIN', 'TORTUE', 'HIPPOPOTAME', 'MARMOTTE'],
       'Fruits et légumes': ['ANANAS', 'FRAMBOISE', 'CAROTTE', 'AUBERGINE', 'CERISE', 'CITROUILLE', 'MANDARINE', 'ARTICHAUT', 'POIREAU', 'MYRTILLE'],
       'Métiers': ['BOULANGER', 'POMPIER', 'ASTRONAUTE', 'JARDINIER', 'PHARMACIEN', 'MUSICIEN', 'ARCHITECTE', 'FACTEUR', 'FROMAGER', 'HORLOGER'],
@@ -578,7 +586,7 @@ MJ.add('quiz', {
       ['Qui a écrit « Le Petit Prince » ?', 'Antoine de Saint-Exupéry', 'Jules Verne', 'Albert Camus', 'Marcel Pagnol'],
       ['Quelle mer borde Marseille ?', 'La Méditerranée', 'La Manche', 'La mer du Nord', 'La mer Baltique'],
       ['Combien de temps met la Terre pour faire le tour du Soleil ?', 'Environ 365 jours', 'Environ 30 jours', '24 heures', 'Environ 100 jours']
-    ];
+    ].map(q => q.map(tr));
     let round, idx, score, best = store.get('quiz_best', null);
     root.innerHTML = '<div class="play"><div class="qz board-box"><h3></h3><div class="ans"></div></div><p class="msg"></p><button class="btn" hidden>Question suivante</button></div>';
     const h = root.querySelector('h3'), ans = root.querySelector('.ans'), msg = root.querySelector('.msg'), next = root.querySelector('.btn');
@@ -612,18 +620,18 @@ MJ.add('quiz', {
 MJ.add('mot', {
   name: 'Mot du jour', c: '--c2', desc: 'Trouve le mot de 5 lettres en 6 essais.',
   thumb: (() => {
-    const L = 'PLAGE', S = ['#127a4a', '#ffb627', '#8b879c', '#8b879c', '#127a4a'];
+    const L = EN ? 'BEACH' : 'PLAGE', S = ['#127a4a', '#ffb627', '#8b879c', '#8b879c', '#127a4a'];
     let s = '<svg viewBox="0 0 200 120" aria-hidden="true" font-family="Fredoka,sans-serif" font-weight="700" text-anchor="middle">';
     for (let i = 0; i < 5; i++) { const x = 22 + i * 32; s += '<rect x="' + x + '" y="20" width="28" height="28" rx="5" fill="' + S[i] + '" stroke="#1d1a2f" stroke-width="3"/><text x="' + (x + 14) + '" y="41" font-size="18" fill="' + (S[i] === '#ffb627' ? '#1d1a2f' : '#fff') + '">' + L[i] + '</text>'; s += '<rect x="' + x + '" y="56" width="28" height="28" rx="5" fill="#fffdf5" stroke="#1d1a2f" stroke-width="3"/><rect x="' + x + '" y="92" width="28" height="28" rx="5" fill="#fffdf5" stroke="#1d1a2f" stroke-width="3" opacity=".6"/>'; }
     return s + '</svg>';
   })(),
-  rec() { const t = store.get('wd_t', null); return t && t.w ? plural(t.w, 'mot trouvé', 'mots trouvés') : null; },
+  rec() { const t = store.get(EN ? 'wd_t_en' : 'wd_t', null); return t && t.w ? plural(t.w, 'mot trouvé', 'mots trouvés') : null; },
   init(root) {
-    const WORDS = ['ARBRE', 'AVION', 'BALLE', 'BANDE', 'BARBE', 'BATON', 'BLANC', 'BOIRE', 'BRUIT', 'CADRE', 'CALME', 'CANOT', 'CARTE', 'CHANT', 'CHAUD', 'CHIEN', 'CHOSE', 'CIDRE', 'CLOWN', 'COEUR', 'CORDE', 'CORPS', 'COUPE', 'COURS', 'CRABE', 'CRAIE', 'CREME', 'DANSE', 'DOIGT', 'DROIT', 'ECOLE', 'FABLE', 'FERME', 'FLEUR', 'FORET', 'FORME', 'FRERE', 'FROID', 'FRUIT', 'GALET', 'GLACE', 'GOMME', 'GRAIN', 'GRAND', 'GUIDE', 'HERBE', 'HIVER', 'HOTEL', 'IMAGE', 'JAUNE', 'JOUET', 'LAPIN', 'LARGE', 'LIVRE', 'LOUPE', 'LUNDI', 'MAGIE', 'MARDI', 'MERLE', 'MONDE', 'NEIGE', 'NUAGE', 'OCEAN', 'OMBRE', 'ONCLE', 'ORAGE', 'ORDRE', 'PATTE', 'PECHE', 'PERLE', 'PHARE', 'PIANO', 'PLAGE', 'PLUIE', 'POIRE', 'POMME', 'PORTE', 'POULE', 'PRUNE', 'RADIO', 'REGLE', 'REINE', 'ROBOT', 'ROCHE', 'ROUGE', 'ROUTE', 'SABLE', 'SALON', 'SAPIN', 'SAUCE', 'SINGE', 'SOUPE', 'SPORT', 'STYLO', 'SUCRE', 'TABLE', 'TANTE', 'TARTE', 'TEMPS', 'TERRE', 'TIGRE', 'TITRE', 'TRAIN', 'VACHE', 'VALSE', 'VERRE', 'VIDEO', 'VILLE', 'VOILE', 'ZEBRE'].filter(w => w.length === 5);
+    const WORDS = EN ? ['ABOUT', 'APPLE', 'BEACH', 'BLACK', 'BRAIN', 'BREAD', 'BRICK', 'BROWN', 'CANDY', 'CHAIR', 'CHALK', 'CHEST', 'CLOCK', 'CLOUD', 'COAST', 'CRANE', 'CROWN', 'DANCE', 'DREAM', 'DRINK', 'EAGLE', 'EARTH', 'FIELD', 'FLAME', 'FLOOR', 'FRUIT', 'GHOST', 'GIANT', 'GLASS', 'GRAPE', 'GRASS', 'GREEN', 'HEART', 'HORSE', 'HOUSE', 'JUICE', 'KNIFE', 'LEMON', 'LIGHT', 'MAGIC', 'MONEY', 'MOUSE', 'MUSIC', 'NIGHT', 'NORTH', 'OCEAN', 'OLIVE', 'PAINT', 'PAPER', 'PARTY', 'PEACH', 'PIANO', 'PILOT', 'PLANE', 'PLANT', 'PLATE', 'QUEEN', 'QUIET', 'RIVER', 'ROBOT', 'ROUND', 'SALAD', 'SHEEP', 'SHELL', 'SHIRT', 'SMILE', 'SNAKE', 'SPACE', 'SPOON', 'SPORT', 'STAIR', 'STONE', 'STORM', 'SUGAR', 'SWEET', 'TABLE', 'TIGER', 'TOAST', 'TOWER', 'TRAIN', 'TRUCK', 'WATER', 'WHALE', 'WHEEL', 'WORLD', 'ZEBRA'] : ['ARBRE', 'AVION', 'BALLE', 'BANDE', 'BARBE', 'BATON', 'BLANC', 'BOIRE', 'BRUIT', 'CADRE', 'CALME', 'CANOT', 'CARTE', 'CHANT', 'CHAUD', 'CHIEN', 'CHOSE', 'CIDRE', 'CLOWN', 'COEUR', 'CORDE', 'CORPS', 'COUPE', 'COURS', 'CRABE', 'CRAIE', 'CREME', 'DANSE', 'DOIGT', 'DROIT', 'ECOLE', 'FABLE', 'FERME', 'FLEUR', 'FORET', 'FORME', 'FRERE', 'FROID', 'FRUIT', 'GALET', 'GLACE', 'GOMME', 'GRAIN', 'GRAND', 'GUIDE', 'HERBE', 'HIVER', 'HOTEL', 'IMAGE', 'JAUNE', 'JOUET', 'LAPIN', 'LARGE', 'LIVRE', 'LOUPE', 'LUNDI', 'MAGIE', 'MARDI', 'MERLE', 'MONDE', 'NEIGE', 'NUAGE', 'OCEAN', 'OMBRE', 'ONCLE', 'ORAGE', 'ORDRE', 'PATTE', 'PECHE', 'PERLE', 'PHARE', 'PIANO', 'PLAGE', 'PLUIE', 'POIRE', 'POMME', 'PORTE', 'POULE', 'PRUNE', 'RADIO', 'REGLE', 'REINE', 'ROBOT', 'ROCHE', 'ROUGE', 'ROUTE', 'SABLE', 'SALON', 'SAPIN', 'SAUCE', 'SINGE', 'SOUPE', 'SPORT', 'STYLO', 'SUCRE', 'TABLE', 'TANTE', 'TARTE', 'TEMPS', 'TERRE', 'TIGRE', 'TITRE', 'TRAIN', 'VACHE', 'VALSE', 'VERRE', 'VIDEO', 'VILLE', 'VOILE', 'ZEBRE'].filter(w => w.length === 5);
     const d = new Date(), today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     const dayN = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
     const daily = WORDS[(dayN * 37) % WORDS.length];
-    const t = store.get('wd_t', { w: 0, p: 0, s: 0 });
+    const KT = EN ? 'wd_t_en' : 'wd_t', KD = EN ? 'wd_day_en' : 'wd_day', t = store.get(KT, { w: 0, p: 0, s: 0 });
     let target, rows, cur, done, mode, flipRow = -1, typed = -1;
     root.innerHTML = '<div class="play"><div class="seg"><button data-m="jour">Mot du jour</button><button data-m="bonus">Mot bonus</button></div><div class="wd"></div><p class="msg"></p><div class="kb">' +
       AZERTY.map((r, i) => '<div class="kbr">' + (i === 2 ? '<button class="wide" data-k="Enter">Entrée</button>' : '') + [...r].map(l => '<button data-k="' + l + '">' + l + '</button>').join('') + (i === 2 ? '<button class="wide" data-k="Backspace" aria-label="Effacer">⌫</button>' : '') + '</div>').join('') + '</div></div>';
@@ -650,13 +658,13 @@ MJ.add('mot', {
       segs.forEach(s => s.setAttribute('aria-pressed', s.dataset.m === mode));
       stats(); flipRow = -1; typed = -1;
     }
-    function save() { if (mode === 'jour') store.set('wd_day', { key: today, rows, done }); }
+    function save() { if (mode === 'jour') store.set(KD, { key: today, rows, done }); }
     function finish(won) {
       done = true; t.p++;
       if (won) { t.w++; t.s++; msg.textContent = ['Génial !', 'Magnifique !', 'Bravo !', 'Bien joué !', 'Pas mal !', 'Ouf, de justesse !'][rows.length - 1] + ' Le mot était ' + target + '.'; MJ.tone(880, .3); }
       else { t.s = 0; msg.textContent = 'Dommage, le mot était ' + target + '.'; }
       if (mode === 'jour') msg.textContent += ' Reviens demain, ou essaie un mot bonus.';
-      store.set('wd_t', t);
+      store.set(KT, t);
     }
     function press(k) {
       if (done) return;
@@ -673,7 +681,7 @@ MJ.add('mot', {
     function load(m) {
       mode = m; cur = '';
       if (m === 'jour') {
-        target = daily; const sv = store.get('wd_day', null);
+        target = daily; const sv = store.get(KD, null);
         if (sv && sv.key === today && Array.isArray(sv.rows)) { rows = sv.rows; done = !!sv.done; msg.textContent = done ? 'Tu as déjà joué le mot du jour. Essaie un mot bonus !' : 'Partie du jour reprise.'; }
         else { rows = []; done = false; msg.textContent = 'Vert : bonne place. Jaune : lettre mal placée. Gris : absente.'; }
       } else { do { target = WORDS[rnd(WORDS.length)]; } while (target === daily); rows = []; done = false; msg.textContent = 'Un mot au hasard, autant que tu veux.'; }
