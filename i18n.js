@@ -245,7 +245,8 @@ function tr(s) {
   if (!DICT || typeof s !== 'string' || !s) return s;
   const hit = cache.get(s); if (hit !== undefined) return hit;
   const t = s.trim(); let out;
-  if (DICT[t] !== undefined) out = s.replace(t, DICT[t]);
+  if (DICT[s] !== undefined) out = DICT[s];
+  else if (DICT[t] !== undefined) out = s.replace(t, DICT[t]);
   else if (RX && /[A-Za-zÀ-ÿ]/.test(s)) out = s.replace(RX, m => DICT[m]);
   else out = s;
   if (cache.size > 5000) cache.clear();
