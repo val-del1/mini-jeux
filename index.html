@@ -77,6 +77,8 @@ h1{font-size:clamp(44px,7vw,64px);line-height:1;margin:0;letter-spacing:-.02em;f
 .seg{display:flex;border:3px solid var(--edge);border-radius:12px;overflow:hidden}
 .seg button{font-size:16px;font-weight:600;padding:0 18px;min-height:42px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
 .seg button+button{border-left:3px solid var(--edge)}
+.seg.diff button{padding:0 13px}
+@media (max-width:430px){.seg.diff button{padding:0 9px;font-size:14px}}
 .seg button[aria-pressed=true]{background:var(--k);color:#fff}
 .cbox{position:relative;overflow:hidden}
 .cbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -190,7 +192,27 @@ h1{font-size:clamp(44px,7vw,64px);line-height:1;margin:0;letter-spacing:-.02em;f
 .wt.flip{animation:flip .5s calc(var(--i) * .14s) both}
 @keyframes flip{0%{transform:rotateX(0);background:var(--card);color:var(--ink)}49%{transform:rotateX(90deg);background:var(--card);color:var(--ink)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 /* papier bulle */
-.bw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:14px;background:color-mix(in srgb,var(--k) 18%,var(--card))}
+.bw{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:clamp(4px,1.4vw,8px);padding:14px;background:color-mix(in srgb,var(--k) 18%,var(--card));touch-action:none;transition:box-shadow .3s}
+.bw.won{box-shadow:0 0 0 4px var(--k)}
+.be{aspect-ratio:1}
+.bw-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
+.bw-nav .btn{min-width:44px;padding-left:12px;padding-right:12px}
+.bw-nav .btn:disabled{opacity:.35;cursor:default}
+.bw-title{display:flex;flex-direction:column;align-items:center;min-width:150px;text-align:center;line-height:1.2}
+.bw-title b{font-family:Fredoka,sans-serif;font-size:1.2rem}
+.bw-title span{font-size:.9rem;opacity:.75}
+.bb.x{background:radial-gradient(circle at 34% 30%,#fff 0 10%,color-mix(in srgb,var(--k) 60%,#fff) 30%,color-mix(in srgb,var(--k) 100%,#000 12%) 100%);box-shadow:inset -3px -5px 0 rgba(0,0,0,.22),0 3px 0 color-mix(in srgb,var(--k) 50%,#000)}
+.bb.x.c{background:radial-gradient(circle at 34% 30%,#fff 0 13%,color-mix(in srgb,var(--k) 30%,#fff) 32%,color-mix(in srgb,var(--k) 75%,#fff) 100%);transform:scale(.92);animation:bwshake .18s}
+.bb.g{background:radial-gradient(circle at 34% 30%,#fff 0 14%,#ffe98a 34%,#f5b400 100%);box-shadow:inset -3px -5px 0 rgba(150,90,0,.25),0 3px 0 #a86f00;animation:bwglow 1.6s ease-in-out infinite}
+.bb.g.in{animation:pop .25s backwards,bwglow 1.6s .25s ease-in-out infinite}
+.bb.g.p{background:color-mix(in srgb,#f5b400 25%,var(--cell));animation:none}
+@keyframes bwshake{25%{translate:-2px 0}75%{translate:2px 0}}
+@keyframes bwglow{50%{filter:brightness(1.15) saturate(1.2)}}
+.s-square .bb{border-radius:24%}
+.s-diamond .bb{border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.s-hex .bb{border-radius:0;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+.s-star .bb{border-radius:0;clip-path:polygon(50% 0,63% 34%,100% 38%,71% 61%,80% 98%,50% 77%,20% 98%,29% 61%,0 38%,37% 34%)}
+.s-heart .bb{border-radius:0;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22 2.6 12.4A5.8 5.8 0 0 1 12 5.2a5.8 5.8 0 0 1 9.4 7.2z'/%3E%3C/svg%3E") center/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22 2.6 12.4A5.8 5.8 0 0 1 12 5.2a5.8 5.8 0 0 1 9.4 7.2z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .bb{aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;background:radial-gradient(circle at 34% 30%,#fff 0 13%,color-mix(in srgb,var(--k) 30%,#fff) 32%,color-mix(in srgb,var(--k) 75%,#fff) 100%);box-shadow:inset -3px -5px 0 rgba(0,0,0,.12),0 3px 0 color-mix(in srgb,var(--k) 60%,#000);transition:transform .16s cubic-bezier(.3,1.8,.5,1),background .12s,box-shadow .12s}
 .bb.p{background:color-mix(in srgb,var(--k) 22%,var(--cell));transform:scale(.84);box-shadow:inset 0 3px 5px rgba(0,0,0,.25)}
 .bb.in{animation:pop .25s backwards}
@@ -307,6 +329,14 @@ const MJ = window.MJ = {
     const mq = matchMedia('(prefers-color-scheme: dark)'), mo = new MutationObserver(cb);
     mq.addEventListener('change', cb); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => { mq.removeEventListener('change', cb); mo.disconnect(); };
+  },
+  diff(root, key, def, onChange, labels = ['Facile', 'Normal', 'Difficile', 'Expert']) {
+    let v = this.store.get(key, def); if (!(v >= 0 && v < labels.length)) v = def;
+    const el = document.createElement('div'); el.className = 'seg diff'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Difficulté');
+    el.innerHTML = labels.map((l, i) => '<button data-v="' + i + '">' + l + '</button>').join('');
+    const sync = () => [...el.children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === v));
+    el.onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.v === v) return; v = +b.dataset.v; this.store.set(key, v); sync(); b.blur(); onChange(v); };
+    sync(); const play = root.querySelector('.play'); play.insertBefore(el, play.firstChild); return v;
   },
   overlay: (id, text, btn) => '<div class="over" id="' + id + 'o"><p id="' + id + 't">' + text + '</p><button class="btn big" id="' + id + 'b">' + btn + '</button></div>',
   audio: null,

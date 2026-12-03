@@ -21,14 +21,26 @@ MJ.add('demineur', {
   })(),
   rec() { const b = store.get('ms_best', null); return b != null ? 'Record : ' + b + ' s' : null; },
   init(root) {
-    const R = 9, C = 9, M = 10, NC = ['', '#4d7cff', '#22b573', '#ff5d5d', '#7b3ff2', '#b5651d', '#14a3b8', '#1d1a2f', '#8b879c'];
+    const CFG = [[8, 8, 8], [9, 9, 10], [10, 12, 20], [10, 14, 32]], bk = () => lv === 1 ? 'ms_best' : 'ms_best_' + lv;
+    let R, C, M, lv, btns = [];
+    const NC = ['', '#4d7cff', '#22b573', '#ff5d5d', '#7b3ff2', '#b5651d', '#14a3b8', '#1d1a2f', '#8b879c'];
     const FLAG = '<svg viewBox="0 0 24 24"><path d="M8 21V3l11 5-11 5" fill="#ff5d5d" stroke="#1d1a2f" stroke-width="2" stroke-linejoin="round"/></svg>';
     const MINE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="#1d1a2f"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" stroke="#1d1a2f" stroke-width="2"/><circle cx="10" cy="10" r="1.8" fill="#fff"/></svg>';
     let cells, first, over, flags, opened, timer, elapsed, flagMode = false, best = store.get('ms_best', null);
     root.innerHTML = '<div class="play"><div class="seg"><button data-m="0">Creuser</button><button data-m="1">Drapeau</button></div><div class="ms board-box"></div><p class="msg"></p><button class="btn">Nouvelle partie</button><p class="hint">Clic droit (ou mode Drapeau) pour marquer une mine.</p></div>';
     const grid = root.querySelector('.ms'), msg = root.querySelector('.msg'), segs = [...root.querySelectorAll('.seg button')];
-    grid.innerHTML = Array.from({ length: R * C }, (_, i) => '<button class="mc" data-i="' + i + '" aria-label="Case"></button>').join('');
-    const btns = [...grid.children];
+    function build() {
+      [C, R, M] = CFG[lv]; grid.style.gridTemplateColumns = 'repeat(' + C + ',minmax(0,1fr))';
+      grid.innerHTML = Array.from({ length: R * C }, (_, i) => '<button class="mc" data-i="' + i + '" aria-label="Case"></button>').join('');
+      btns = [...grid.children];
+      btns.forEach(b => {
+        const i = +b.dataset.i;
+        b.onclick = () => flagMode ? flag(i) : reveal(i);
+        b.oncontextmenu = e => { e.preventDefault(); flag(i); };
+      });
+    }
+    lv = MJ.diff(root, 'ms_lv', 1, v => { lv = v; best = store.get(bk(), null); clearInterval(timer); build(); fresh(); });
+    best = store.get(bk(), null);
     const stats = () => ui.stats([['Mines', M - flags], ['Temps', elapsed + ' s'], ['Record', best == null ? '–' : best + ' s']]);
     const nb = i => { const r = Math.floor(i / C), c = i % C, o = []; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < R && cc >= 0 && cc < C) o.push(rr * C + cc); } return o; };
     function place(safe) {
@@ -54,7 +66,7 @@ MJ.add('demineur', {
       MJ.pop(1.4);
       if (opened === R * C - M) {
         over = true; clearInterval(timer);
-        const rec = best == null || elapsed < best; if (rec) { best = elapsed; store.set('ms_best', best); }
+        const rec = best == null || elapsed < best; if (rec) { best = elapsed; store.set(bk(), best); }
         cells.forEach(d => { if (d.m) d.flag = true; }); flags = M;
         msg.textContent = 'Gagné en ' + elapsed + ' s' + (rec ? ', nouveau record !' : ' !');
       }
@@ -62,14 +74,9 @@ MJ.add('demineur', {
     }
     function flag(i) { const c = cells[i]; if (over || c.open || first) return; c.flag = !c.flag; flags += c.flag ? 1 : -1; MJ.tone(c.flag ? 700 : 500, .06, 'square', .05); render(); }
     function fresh() { clearInterval(timer); cells = Array.from({ length: R * C }, () => ({ m: false, n: 0, open: false, flag: false })); first = true; over = false; flags = 0; opened = 0; elapsed = 0; msg.textContent = 'Le premier coup ne tombe jamais sur une mine.'; render(); }
-    btns.forEach(b => {
-      const i = +b.dataset.i;
-      b.onclick = () => flagMode ? flag(i) : reveal(i);
-      b.oncontextmenu = e => { e.preventDefault(); flag(i); };
-    });
     segs.forEach(s => s.onclick = () => { flagMode = s.dataset.m === '1'; render(); });
     root.querySelector('.btn').onclick = fresh;
-    fresh();
+    build(); fresh();
     return { cleanup() { clearInterval(timer); } };
   }
 });
@@ -89,7 +96,7 @@ MJ.add('puissance4', {
     const W4 = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) { const w = []; for (let k = 0; k < 4; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr > 5 || cc < 0 || cc > 6) break; w.push(rr * 7 + cc); } if (w.length === 4) W4.push(w); }
     let b, over, turn, timer, last = -1, level = store.get('p4_level', 'difficile');
     const t = store.get('p4_tally', { w: 0, d: 0, l: 0 }), duo = store.get('p4_duo', { x: 0, o: 0, d: 0 });
-    root.innerHTML = '<div class="play"><div class="seg"><button data-l="facile">Facile</button><button data-l="difficile">Difficile</button><button data-l="deux">À deux</button></div><div class="p4 board-box"></div><p class="msg"></p><button class="btn">Nouvelle partie</button></div>';
+    root.innerHTML = '<div class="play"><div class="seg"><button data-l="facile">Facile</button><button data-l="moyen">Moyen</button><button data-l="difficile">Difficile</button><button data-l="deux">À deux</button></div><div class="p4 board-box"></div><p class="msg"></p><button class="btn">Nouvelle partie</button></div>';
     const grid = root.querySelector('.p4'), msg = root.querySelector('.msg'), segs = [...root.querySelectorAll('.seg button')];
     grid.innerHTML = Array.from({ length: 42 }, (_, i) => '<button class="hole" data-c="' + (i % 7) + '" style="--r:' + Math.floor(i / 7) + '" aria-label="Colonne ' + (i % 7 + 1) + '"></button>').join('');
     const holes = [...grid.children];
@@ -116,7 +123,8 @@ MJ.add('puissance4', {
     function ai() {
       const free = ORD.filter(c => drop(b, c) >= 0);
       if (level === 'facile' && Math.random() < .4) return free[rnd(free.length)];
-      const depth = level === 'facile' ? 2 : 6; let best = -1e9, pick = free[0];
+      if (level === 'moyen' && Math.random() < .12) return free[rnd(free.length)];
+      const depth = level === 'facile' ? 2 : level === 'moyen' ? 4 : 6; let best = -1e9, pick = free[0];
       for (const c of free) { const i = drop(b, c); b[i] = 'O'; const v = mm(b, depth - 1, -1e9, 1e9, false); b[i] = ''; if (v > best) { best = v; pick = c; } }
       return pick;
     }
@@ -164,7 +172,7 @@ MJ.add('pendu', {
       'Objets': ['PARAPLUIE', 'ORDINATEUR', 'TELESCOPE', 'BOUSSOLE', 'LAMPADAIRE', 'TROTTINETTE', 'HORLOGE', 'ACCORDEON', 'ASPIRATEUR', 'CASSEROLE'],
       'Sports': ['ESCALADE', 'BADMINTON', 'NATATION', 'HANDBALL', 'ESCRIME', 'PLONGEE', 'CYCLISME', 'SKATEBOARD']
     };
-    const MAX = 6, t = store.get('pendu_t', { w: 0, l: 0, s: 0 });
+    const MAXS = [8, 6, 5, 4], t = store.get('pendu_t', { w: 0, l: 0, s: 0 }); let MAX = 6;
     let word, cat, got, errors, over, mode = 'solo'; const duo = { w: 0, l: 0 };
     root.innerHTML = '<div class="play pendu"><div class="seg"><button data-m="solo">Solo</button><button data-m="duo">À deux</button></div><form class="secret" hidden><label for="pw">Joueur 1, écris un mot secret. Joueur 2, ne regarde pas !</label><input id="pw" type="password" autocomplete="off" maxlength="16" spellcheck="false"><button class="btn">Valider le mot</button></form><svg viewBox="0 0 200 200" aria-hidden="true"><path class="gal" d="M20 192H130M50 192V14H140V34M50 54L90 14"/>' +
       '<circle class="man" cx="140" cy="52" r="17"/><path class="man" d="M140 69V124"/><path class="man" d="M140 84L116 106"/><path class="man" d="M140 84L164 106"/><path class="man" d="M140 124L120 160"/><path class="man" d="M140 124L160 160"/></svg>' +
@@ -173,7 +181,7 @@ MJ.add('pendu', {
     const stats = () => mode === 'duo' ? ui.stats([['Trouvés', duo.w], ['Ratés', duo.l]]) : ui.stats([['Trouvés', t.w], ['Ratés', t.l], ['Série', t.s]]);
     function render() {
       wd.innerHTML = [...word].map(l => '<span class="' + (over && !got.has(l) ? 'miss' : '') + '">' + (got.has(l) || over ? l : '&nbsp;') + '</span>').join('');
-      parts.forEach((p, i) => p.classList.toggle('on', i < errors));
+      parts.forEach((p, i) => p.classList.toggle('on', i < Math.ceil(errors * parts.length / MAX)));
       keys.forEach(k => { const l = k.dataset.l, used = got.has(l) || k.dataset.bad; k.disabled = over || !!used; k.className = got.has(l) && word.includes(l) ? 'good' : k.dataset.bad ? 'bad' : ''; });
       stats();
     }
@@ -187,9 +195,12 @@ MJ.add('pendu', {
       render();
     }
     const form = root.querySelector('.secret'), pw = root.querySelector('#pw'), segs = [...root.querySelectorAll('.seg button')];
+    let lv = MJ.diff(root, 'pendu_lv', 1, v => { lv = v; fresh(); });
     const gameEls = ['svg', '.cat', '.word', '.kb', '.play > .btn'].map(s => root.querySelector(s));
     function begin(w, c) {
-      word = w; got = new Set(); errors = 0; over = false; keys.forEach(k => delete k.dataset.bad);
+      word = w; got = new Set(); errors = 0; over = false; keys.forEach(k => delete k.dataset.bad); MAX = MAXS[lv];
+      if (lv === 0 && mode === 'solo') { got.add(word[0]); got.add(word[word.length - 1]); }
+      if (lv >= 2 && mode === 'solo') c = 'Catégorie secrète';
       form.hidden = true; gameEls.forEach(e => e.hidden = false);
       root.querySelector('.cat').textContent = c + ' (' + word.length + ' lettres)';
       msg.textContent = mode === 'duo' ? 'Joueur 2, choisis une lettre.' : 'Choisis une lettre.'; render();
@@ -215,17 +226,19 @@ MJ.add('simon', {
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><g stroke="#1d1a2f" stroke-width="4" stroke-linejoin="round"><path d="M100 60V16A44 44 0 0 1 144 60Z" fill="#22b573"/><path d="M100 60H144A44 44 0 0 1 100 104Z" fill="#4d7cff"/><path d="M100 60V104A44 44 0 0 1 56 60Z" fill="#ffd23f"/><path d="M100 60H56A44 44 0 0 1 100 16Z" fill="#ffb3b3"/><circle cx="100" cy="60" r="14" fill="#fffdf5"/></g></svg>',
   rec() { const b = store.get('simon_best', 0); return b ? 'Record : niveau ' + b : null; },
   init(root) {
-    const F = [392, 330, 262, 196];
+    const F = [392, 330, 262, 196], SPD = [[720, 380, 18], [560, 240, 22], [440, 190, 22], [340, 150, 22]], bk = () => lv === 1 ? 'simon_best' : 'simon_best_' + lv;
     let seq = [], pos = 0, state = 'idle', timers = [], best = store.get('simon_best', 0);
     root.innerHTML = '<div class="play"><div class="simon board-box"><button class="sp" data-i="0" aria-label="Vert"></button><button class="sp" data-i="1" aria-label="Rouge"></button><button class="sp" data-i="2" aria-label="Jaune"></button><button class="sp" data-i="3" aria-label="Bleu"></button><div class="scenter"><button>Jouer</button></div></div><p class="msg">Regarde la suite, puis répète-la. Le son aide !</p></div>';
     const pads = [...root.querySelectorAll('.sp')], center = root.querySelector('.scenter'), msg = root.querySelector('.msg');
+    let lv = MJ.diff(root, 'simon_lv', 1, v => { lv = v; best = store.get(bk(), 0); timers.forEach(clearTimeout); timers = []; seq = []; state = 'idle'; pads.forEach(p => p.classList.remove('lit')); setCenter('Jouer', true); msg.textContent = ''; stats(); });
+    best = store.get(bk(), 0);
     const stats = () => ui.stats([['Niveau', seq.length], ['Record', best]]);
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
     function flash(i, ms) { pads[i].classList.add('lit'); MJ.tone(F[i], ms / 1000 + .05); later(() => pads[i].classList.remove('lit'), ms); }
     function setCenter(txt, btn) { center.innerHTML = btn ? '<button>' + txt + '</button>' : '<span>' + txt + '</span>'; if (btn) center.querySelector('button').onclick = start; }
     function show() {
       state = 'show'; pos = 0; setCenter('Niveau ' + seq.length); msg.textContent = 'Regarde bien…';
-      const sp = Math.max(240, 560 - seq.length * 22);
+      const sp = Math.max(SPD[lv][1], SPD[lv][0] - seq.length * SPD[lv][2]);
       seq.forEach((c, k) => later(() => flash(c, sp * .7), 500 + k * sp));
       later(() => { state = 'input'; msg.textContent = 'À toi ! Répète la suite.'; }, 500 + seq.length * sp);
     }
@@ -240,7 +253,7 @@ MJ.add('simon', {
       }
       pos++;
       if (pos === seq.length) {
-        if (seq.length > best) { best = seq.length; store.set('simon_best', best); }
+        if (seq.length > best) { best = seq.length; store.set(bk(), best); }
         state = 'wait'; msg.textContent = 'Bien joué !';
         later(() => { seq.push(rnd(4)); stats(); show(); }, 700);
       }
@@ -357,11 +370,15 @@ MJ.add('oiseau', {
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><ellipse cx="40" cy="26" rx="20" ry="7" fill="#fff" opacity=".8"/><ellipse cx="172" cy="104" rx="16" ry="6" fill="#fff" opacity=".6"/><g fill="#22b573" stroke="#1d1a2f" stroke-width="3"><rect x="122" y="-4" width="30" height="40"/><rect x="117" y="30" width="40" height="11" rx="3"/><rect x="122" y="84" width="30" height="40"/><rect x="117" y="78" width="40" height="11" rx="3"/></g><g stroke="#1d1a2f" stroke-width="3"><circle cx="72" cy="60" r="14" fill="#ffd23f"/><ellipse cx="65" cy="64" rx="7" ry="4.5" fill="#fff1c9" stroke-width="2"/><circle cx="77" cy="55" r="4.5" fill="#fff" stroke-width="2"/><path d="M85 59l11 3-11 4z" fill="#ff9f1c" stroke-width="2" stroke-linejoin="round"/></g><circle cx="78.5" cy="55" r="2" fill="#1d1a2f"/></svg>',
   rec() { const b = store.get('fl_best', 0); return b ? 'Record : ' + plural(b, 'tuyau', 'tuyaux') : null; },
   init(root) {
-    const LW = 360, LH = 540, GR = LH - 56, BX = 100, BR = 14, GAP = 150, PWD = 62, SP = 165, G = 1500, FL = -440;
+    const LW = 360, LH = 540, GR = LH - 56, BX = 100, BR = 14, PWD = 62, G = 1500, FL = -440;
+    const CFG = [[185, 140, 1.6], [150, 165, 1.45], [132, 185, 1.35], [118, 205, 1.25]], bk = () => lv === 1 ? 'fl_best' : 'fl_best_' + lv;
+    let lv = 1, GAP, SP, EVERY; const setLv = () => { [GAP, SP, EVERY] = CFG[lv]; }; setLv();
     let by = LH / 2 - 40, vy = 0, pipes = [], score = 0, state = 'idle', raf, last = 0, spawn = 0, t = 0, C = {}, best = store.get('fl_best', 0);
     root.innerHTML = '<div class="play"><div class="cbox board-box" style="aspect-ratio:2/3"><canvas></canvas>' + MJ.overlay('f', "Touche l'écran ou Espace pour battre des ailes.", 'Jouer') + '</div></div>';
     const box = root.querySelector('.cbox'), ov = root.querySelector('#fo'), txt = root.querySelector('#ft'), go = root.querySelector('#fb');
     const stats = () => ui.stats([['Score', score], ['Record', best]]);
+    lv = MJ.diff(root, 'fl_lv', 1, v => { lv = v; setLv(); best = store.get(bk(), 0); reset(); state = 'idle'; txt.textContent = "Touche l'écran ou Espace pour battre des ailes."; go.textContent = 'Jouer'; ov.hidden = false; });
+    setLv(); best = store.get(bk(), 0);
     const loadC = () => { C = { s1: col('--sky1'), s2: col('--sky2'), c2: col('--c2'), edge: '#1d1a2f' }; };
     function reset() { by = LH / 2 - 40; vy = 0; pipes = []; spawn = .9; score = 0; stats(); }
     function flap() { if (state === 'run') { vy = FL; MJ.tone(700, .06, 'sine', .06); } }
@@ -370,10 +387,10 @@ MJ.add('oiseau', {
       if (state === 'idle') { by = LH / 2 - 40 + Math.sin(t * 3) * 8; return; }
       if (state !== 'run') return;
       vy += G * dt; by += vy * dt; spawn -= dt;
-      if (spawn <= 0) { spawn = 1.45; pipes.push({ x: LW, g: 70 + Math.random() * (GR - GAP - 140), p: false }); }
+      if (spawn <= 0) { spawn = EVERY; pipes.push({ x: LW, g: 70 + Math.random() * (GR - GAP - 140), p: false }); }
       for (const p of pipes) {
         p.x -= SP * dt;
-        if (!p.p && p.x + PWD < BX - BR) { p.p = true; score++; MJ.tone(990, .08, 'sine', .08); if (score > best) { best = score; store.set('fl_best', best); } stats(); }
+        if (!p.p && p.x + PWD < BX - BR) { p.p = true; score++; MJ.tone(990, .08, 'sine', .08); if (score > best) { best = score; store.set(bk(), best); } stats(); }
       }
       pipes = pipes.filter(p => p.x > -PWD - 10);
       if (by + BR > GR || by - BR < 0) return end();
@@ -421,7 +438,7 @@ MJ.add('oiseau', {
 
 /* ---------- Taquin ---------- */
 MJ.add('taquin', {
-  name: 'Taquin', c: '--c2', desc: "Remets les tuiles dans l'ordre de 1 à 15.",
+  name: 'Taquin', c: '--c2', desc: "Remets les tuiles dans l'ordre, sur 3×3, 4×4 ou 5×5.",
   thumb: (() => {
     const P = [1, 2, 3, 4, 0, 6, 7, 5, 8]; let s = '<svg viewBox="0 0 200 120" aria-hidden="true" font-family="Fredoka,sans-serif" font-weight="700" text-anchor="middle">';
     P.forEach((n, i) => { if (!n) return; const x = 54 + (i % 3) * 32, y = 14 + Math.floor(i / 3) * 32; s += '<rect x="' + x + '" y="' + y + '" width="28" height="28" rx="6" fill="#fffdf5" stroke="#1d1a2f" stroke-width="3"/><text x="' + (x + 14) + '" y="' + (y + 20) + '" font-size="16" fill="#1d1a2f">' + n + '</text>'; });
@@ -429,12 +446,20 @@ MJ.add('taquin', {
   })(),
   rec() { const b = store.get('tq_best', null); return b != null ? 'Record : ' + b + ' coups' : null; },
   init(root) {
-    let tl, moves, done, best = store.get('tq_best', null);
+    const SIZES = [3, 4, 5], bk = () => lv === 1 ? 'tq_best' : 'tq_best_' + lv;
+    let tl, moves, done, N, NN, btns = [], best;
     root.innerHTML = '<div class="play"><div class="tq board-box"></div><p class="msg"></p><button class="btn">Mélanger</button><p class="hint">Touche une tuile de la même ligne ou colonne que la case vide, ou utilise les flèches.</p></div>';
     const grid = root.querySelector('.tq'), msg = root.querySelector('.msg');
-    grid.innerHTML = Array.from({ length: 16 }, (_, i) => '<button data-p="' + i + '"></button>').join('');
-    const btns = [...grid.children];
+    let lv = MJ.diff(root, 'tq_lv', 1, v => { lv = v; build(); fresh(); }, ['Facile', 'Normal', 'Difficile']);
     const stats = () => ui.stats([['Coups', moves], ['Record', best == null ? '–' : best]]);
+    function build() {
+      N = SIZES[lv]; NN = N * N; best = store.get(bk(), null);
+      grid.style.gridTemplateColumns = 'repeat(' + N + ',minmax(0,1fr))';
+      grid.style.fontSize = N === 5 ? '.8em' : '';
+      grid.innerHTML = Array.from({ length: NN }, (_, i) => '<button data-p="' + i + '"></button>').join('');
+      btns = [...grid.children];
+      btns.forEach(b => b.onclick = () => slide(+b.dataset.p));
+    }
     function render() { btns.forEach((b, i) => { const n = tl[i]; b.textContent = n || ''; b.className = !n ? 'empty' : n === i + 1 ? 'ok' : ''; b.disabled = !n || done; }); stats(); }
     const rects = () => { const o = {}; btns.forEach(b => { if (b.textContent) o[b.textContent] = b.getBoundingClientRect(); }); return o; };
     function flipFrom(before) {
@@ -443,33 +468,32 @@ MJ.add('taquin', {
     function slide(i) {
       if (done) return false; let e = tl.indexOf(0);
       const before = rects();
-      if (i < 0 || i > 15 || i === e) return false;
-      const sameRow = Math.floor(i / 4) === Math.floor(e / 4), sameCol = i % 4 === e % 4;
+      if (i < 0 || i >= NN || i === e) return false;
+      const sameRow = Math.floor(i / N) === Math.floor(e / N), sameCol = i % N === e % N;
       if (!sameRow && !sameCol) return false;
-      const stp = sameRow ? (i > e ? 1 : -1) : (i > e ? 4 : -4);
+      const stp = sameRow ? (i > e ? 1 : -1) : (i > e ? N : -N);
       while (e !== i) { tl[e] = tl[e + stp]; tl[e + stp] = 0; e += stp; moves++; }
       MJ.pop(1.6);
-      if (tl.every((n, k) => n === (k + 1) % 16)) {
-        done = true; const rec = best == null || moves < best; if (rec) { best = moves; store.set('tq_best', best); }
+      if (tl.every((n, k) => n === (k + 1) % NN)) {
+        done = true; const rec = best == null || moves < best; if (rec) { best = moves; store.set(bk(), best); }
         msg.textContent = 'Résolu en ' + moves + ' coups' + (rec ? ', nouveau record !' : ' !'); MJ.tone(880, .3);
       }
       render(); flipFrom(before); return true;
     }
     function fresh() {
-      tl = [...Array(15).keys()].map(n => n + 1).concat(0); let e = 15, prev = -1;
-      for (let k = 0; k < 300; k++) {
-        const opts = [e - 4, e + 4, e % 4 ? e - 1 : -1, e % 4 < 3 ? e + 1 : -1].filter(x => x >= 0 && x < 16 && x !== prev);
+      tl = [...Array(NN - 1).keys()].map(n => n + 1).concat(0); let e = NN - 1, prev = -1;
+      for (let k = 0; k < 120 * N; k++) {
+        const opts = [e - N, e + N, e % N ? e - 1 : -1, e % N < N - 1 ? e + 1 : -1].filter(x => x >= 0 && x < NN && x !== prev);
         const j = opts[rnd(opts.length)]; tl[e] = tl[j]; tl[j] = 0; prev = e; e = j;
       }
       moves = 0; done = false; msg.textContent = 'Les tuiles bien placées deviennent vertes.'; render();
     }
-    btns.forEach(b => b.onclick = () => slide(+b.dataset.p));
     root.querySelector('.btn').onclick = fresh;
-    fresh();
+    build(); fresh();
     return {
       key(e) {
         const d = KEYS[e.key]; if (!d) return; const em = tl.indexOf(0);
-        const t = { L: em % 4 < 3 ? em + 1 : -1, R: em % 4 ? em - 1 : -1, U: em + 4, D: em - 4 }[d];
+        const t = { L: em % N < N - 1 ? em + 1 : -1, R: em % N ? em - 1 : -1, U: em + N, D: em - N }[d];
         slide(t); return true;
       }
     };

@@ -45,15 +45,16 @@ MJ.add('cellules', {
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><g fill="#fffdf5" opacity=".7"><circle cx="30" cy="20" r="3"/><circle cx="170" cy="100" r="3"/><circle cx="120" cy="100" r="3"/><circle cx="180" cy="30" r="3"/><circle cx="40" cy="96" r="3"/></g><circle cx="84" cy="62" r="34" fill="#4d7cff" stroke="#2c48b8" stroke-width="4"/><text x="84" y="68" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="16" fill="#fff">Toi</text><circle cx="152" cy="44" r="16" fill="#ff6fb5" stroke="#c43c86" stroke-width="3"/><circle cx="146" cy="90" r="9" fill="#ffd23f" stroke="#c9a000" stroke-width="3"/></svg>',
   rec() { const b = store.get('cel_best', 0); return b ? 'Record : masse ' + b : null; },
   init(root) {
-    const W = 2400, NP = 450, NB = 14;
+    const W = 2400, NP = 450, NBS = [8, 14, 16, 16], BSP = [.75, .9, 1, 1.08]; let NB = 14, lv = 1;
     let me, bots, pel, state = 'idle', zoom = 1.1, maxM = 0, dark = isDark(), acc = 0, best = store.get('cel_best', 0);
     const sh = shell(root, 'ce', 'Dirige ta cellule bleue. Mange les points et les cellules plus petites que toi. Fuis les plus grosses !', 'Souris : ta cellule suit le pointeur. Téléphone : garde le doigt posé et glisse. Clavier : flèches.');
+    lv = MJ.diff(root, 'cel_lv', 1, v => { lv = v; if (state !== 'run') reset(); });
     const R = m => Math.sqrt(m) * 4, spd = r => 430 / Math.pow(r, .35);
     const newPel = () => ({ x: Math.random() * W, y: Math.random() * W, h: rnd(360) });
     const cell = (name, m, h) => ({ name, m, h, x: 150 + Math.random() * (W - 300), y: 150 + Math.random() * (W - 300), tx: 0, ty: 0, t: 0 });
     const stats = () => ui.stats([['Masse', Math.floor(me.m)], ['Record', best]]);
     const all = () => state === 'run' ? [me, ...bots] : bots;
-    function reset() { me = cell('Toi', 10, 225); me.me = true; me.x = me.y = W / 2; bots = NAMES.slice(0, NB).map(n => { const c = cell(n, 8 + Math.random() * 40, rnd(360)); while (Math.hypot(c.x - me.x, c.y - me.y) < 450) { c.x = 150 + Math.random() * (W - 300); c.y = 150 + Math.random() * (W - 300); } return c; }); pel = Array.from({ length: NP }, newPel); maxM = 10; stats(); }
+    function reset() { NB = NBS[lv]; me = cell('Toi', 10, 225); me.me = true; me.x = me.y = W / 2; bots = NAMES.slice(0, NB).map(n => { const c = cell(n, 8 + Math.random() * 40, rnd(360)); while (Math.hypot(c.x - me.x, c.y - me.y) < 450) { c.x = 150 + Math.random() * (W - 300); c.y = 150 + Math.random() * (W - 300); } return c; }); pel = Array.from({ length: NP }, newPel); maxM = 10; stats(); }
     function respawn(b) { b.m = 8 + Math.random() * 20; do { b.x = 150 + Math.random() * (W - 300); b.y = 150 + Math.random() * (W - 300); } while (Math.hypot(b.x - me.x, b.y - me.y) < 500); }
     function ai(b, dt) {
       b.t -= dt; if (b.t > 0) return; b.t = .2 + Math.random() * .3;
@@ -74,7 +75,7 @@ MJ.add('cellules', {
     }
     function step(dt) {
       if (state === 'run') { const v = ctl.vec(); move(me, v.x, v.y, Math.min(1, Math.hypot(v.x, v.y) / 60), dt); }
-      bots.forEach(b => { ai(b, dt); move(b, b.tx, b.ty, .9, dt); });
+      bots.forEach(b => { ai(b, dt); move(b, b.tx, b.ty, BSP[lv], dt); });
       const cs = all();
       for (const c of cs) {
         const r = R(c.m);
@@ -134,9 +135,10 @@ MJ.add('serpents', {
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><rect width="200" height="120" fill="#1b1838" opacity=".55"/><g fill="none" stroke-linecap="round"><path d="M20 90C50 60 70 100 100 70S150 40 170 60" stroke="#ffd23f" stroke-width="14"/><path d="M30 24C60 40 90 20 120 30" stroke="#22b573" stroke-width="10"/></g><circle cx="170" cy="60" r="10" fill="#ffd23f"/><circle cx="173" cy="56" r="3" fill="#fff"/><circle cx="173" cy="64" r="3" fill="#fff"/><circle cx="174" cy="56" r="1.5" fill="#1d1a2f"/><circle cx="174" cy="64" r="1.5" fill="#1d1a2f"/><g fill="#ff6fb5"><circle cx="60" cy="40" r="3"/><circle cx="150" cy="96" r="3"/><circle cx="130" cy="90" r="3"/><circle cx="40" cy="60" r="3"/></g></svg>',
   rec() { const b = store.get('ser_best', 0); return b ? 'Record : longueur ' + b : null; },
   init(root) {
-    const WR = 1300, SP = 6, NB = 9, NF = 420, TR = 4;
+    const WR = 1300, SP = 6, NBS = [5, 9, 12, 15], NF = 420, TR = 4; let NB = 9, lv = 1;
     let snakes, food, me, state = 'idle', zoom = 1, boostHeld = false, acc = 0, maxL = 0, best = store.get('ser_best', 0);
     const sh = shell(root, 'se', 'Ton serpent suit ton doigt ou ta souris. Mange les points pour grandir. Si ta tête touche un autre serpent, c’est perdu.', 'Turbo : maintiens le bouton, le clic de la souris ou Espace. Il te fait perdre un peu de longueur.', '<button class="btn alt" id="seboost">Turbo (maintenir)</button>');
+    lv = MJ.diff(root, 'ser_lv', 1, v => { lv = v; if (state !== 'run') reset(); });
     const wid = s => Math.min(17, 6 + s.len * .035);
     const disc = () => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * (WR - 30); return { x: Math.cos(a) * d, y: Math.sin(a) * d }; };
     const newFood = (p = disc(), v = 1) => ({ x: p.x, y: p.y, v, h: rnd(360), keep: v === 1 });
@@ -146,7 +148,7 @@ MJ.add('serpents', {
       return { name, h, pts, len, ang, target: ang, me: isMe, t: 0, alive: true, rt: 0, bt: 0, boost: false };
     }
     const stats = () => ui.stats([['Longueur', me ? Math.floor(me.len) : 0], ['Record', best]]);
-    function reset() { me = snake('Toi', 48, 30, true); snakes = [me, ...shuffle(NAMES.slice()).slice(0, NB).map(n => snake(n, rnd(360), 20 + rnd(80), false))]; food = Array.from({ length: NF }, () => newFood()); maxL = 30; stats(); }
+    function reset() { NB = NBS[lv]; me = snake('Toi', 48, 30, true); snakes = [me, ...shuffle(NAMES.slice()).slice(0, NB).map(n => snake(n, rnd(360), 20 + rnd(80), false))]; food = Array.from({ length: NF }, () => newFood()); maxL = 30; stats(); }
     function kill(s) {
       s.alive = false; s.rt = 1.6;
       for (let i = 0; i < s.pts.length; i += 2) food.push(newFood({ x: s.pts[i].x + (Math.random() - .5) * 8, y: s.pts[i].y + (Math.random() - .5) * 8 }, 2));
@@ -242,10 +244,11 @@ MJ.add('territoire', {
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><rect x="20" y="20" width="60" height="52" fill="#8fadff" stroke="#1d1a2f" stroke-width="3"/><path d="M80 34H130V86H58V72" fill="none" stroke="#4d7cff" stroke-width="9" stroke-linejoin="round" opacity=".75"/><rect x="50" y="64" width="16" height="16" rx="4" fill="#2c48b8" stroke="#fff" stroke-width="3"/><rect x="140" y="60" width="44" height="44" fill="#ffe08a" stroke="#1d1a2f" stroke-width="3"/><rect x="152" y="40" width="14" height="14" rx="4" fill="#e0a800" stroke="#fff" stroke-width="3"/></svg>',
   rec() { const b = store.get('ter_best', 0); return b ? 'Record : ' + b + ' % de la carte' : null; },
   init(root) {
-    const G = 56, CS = 18, NB = 6;
+    const G = 56, CS = 18, NBS = [3, 5, 6, 6], BSPD = [4.6, 5.6, 6.1, 6.6]; let NB = 6, lv = 1;
     const own = new Int8Array(G * G), trail = new Int8Array(G * G);
     let players, me, state = 'idle', pct = {}, acc = 0, maxP = 0, dark = isDark(), best = store.get('ter_best', 0);
     const sh = shell(root, 'te', 'Sors de ta zone en laissant une trace, puis reviens pour capturer tout ce que tu as entouré. Si quelqu’un touche ta trace, tu perds !', 'Flèches, glisser du doigt, ou touche le côté de l’écran où tu veux aller.');
+    lv = MJ.diff(root, 'ter_lv', 1, v => { lv = v; if (state !== 'run') reset(); });
     const stats = () => ui.stats([['Carte', (pct[1] || 0).toFixed(1) + ' %'], ['Record', best + ' %']]);
     const opp = (a, b) => a[0] === -b[0] && a[1] === -b[1];
     const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -257,8 +260,8 @@ MJ.add('territoire', {
     }
     function area(cx, cy) { for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) if (own[y * G + x] || trail[y * G + x]) return false; return true; }
     function reset() {
-      own.fill(0); trail.fill(0);
-      players = [{ id: 1, name: 'Toi', h: 225, me: true, sp: 6.5 }, ...shuffle(NAMES.slice()).slice(0, NB).map((n, i) => ({ id: i + 2, name: n, h: [0, 40, 130, 280, 320, 175][i], sp: 5.6 }))];
+      own.fill(0); trail.fill(0); NB = NBS[lv];
+      players = [{ id: 1, name: 'Toi', h: 225, me: true, sp: 6.5 }, ...shuffle(NAMES.slice()).slice(0, NB).map((n, i) => ({ id: i + 2, name: n, h: [0, 40, 130, 280, 320, 175][i], sp: BSPD[lv] }))];
       players.forEach(spawn); me = players[0]; maxP = 0; count(); stats();
     }
     function count() { pct = {}; for (let i = 0; i < own.length; i++) if (own[i]) pct[own[i]] = (pct[own[i]] || 0) + 1; for (const k in pct) pct[k] = pct[k] / own.length * 100; }
@@ -352,9 +355,10 @@ MJ.add('trou', {
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><rect x="0" y="54" width="200" height="16" fill="#8b879c"/><rect x="18" y="12" width="34" height="34" fill="#fffdf5" stroke="#1d1a2f" stroke-width="3"/><rect x="150" y="76" width="36" height="30" fill="#ffe08a" stroke="#1d1a2f" stroke-width="3"/><circle cx="160" cy="28" r="12" fill="#22b573" stroke="#1d1a2f" stroke-width="3"/><rect x="112" y="57" width="20" height="11" rx="3" fill="#ff5d5d" stroke="#1d1a2f" stroke-width="2"/><circle cx="84" cy="80" r="26" fill="#13111f" stroke="#ffd23f" stroke-width="5"/><rect x="72" y="74" width="12" height="7" rx="2" fill="#4d7cff" transform="rotate(30 78 77)" opacity=".8"/></svg>',
   rec() { const b = store.get('trou_best', 0); return b ? 'Record : taille ' + b : null; },
   init(root) {
-    const W = 1600, NB = 5, TIME = 120, BLOCK = 200, ROAD = 44;
+    const W = 1600, NBS = [3, 4, 5, 5], HSP = [.7, .85, .95, 1.05], TIME = 120, BLOCK = 200, ROAD = 44; let NB = 5, lv = 1;
     let holes, objs, me, state = 'idle', timeLeft = TIME, zoom = 1.2, acc = 0, dark = isDark(), best = store.get('trou_best', 0);
     const sh = shell(root, 'tr', 'Tu es un trou. Passe sous les objets plus petits que toi pour les avaler et grossir. Avale aussi les trous plus petits, mais méfie-toi des plus gros !', 'Souris : le trou suit le pointeur. Téléphone : garde le doigt posé et glisse. Clavier : flèches.');
+    lv = MJ.diff(root, 'trou_lv', 1, v => { lv = v; if (state !== 'run') reset(); });
     const KINDS = [
       { k: 'cone', s: 6, c: '#ff9f1c' }, { k: 'bench', s: 9, c: '#9c6b3f' }, { k: 'bush', s: 10, c: '#22b573' }, { k: 'tree', s: 15, c: '#16955c' },
       { k: 'car', s: 19, c: null }, { k: 'kiosk', s: 24, c: '#ff6fb5' }, { k: 'house', s: 36, c: null }, { k: 'tower', s: 58, c: null }
@@ -376,7 +380,7 @@ MJ.add('trou', {
     }
     function mk(K, x, y, o = {}) { return { k: K.k, s: K.s, c: o.col || K.c, x: clamp(x, 10, W - 10), y: clamp(y, 10, W - 10), rot: o.rot || 0, fall: 0, into: null }; }
     const hole = (name, h, isMe) => ({ name, h, me: isMe, x: 100 + Math.random() * (W - 200), y: 100 + Math.random() * (W - 200), r: 16, area: 16 * 16, tx: 0, ty: 0, t: 0, alive: true });
-    function reset() { build(); me = hole('Toi', 50, true); me.x = me.y = W / 2 + BLOCK / 2 - ROAD / 2; holes = [me, ...shuffle(NAMES.slice()).slice(0, NB).map((n, i) => hole(n, [0, 130, 200, 280, 320][i], false))]; timeLeft = TIME; stats(); }
+    function reset() { NB = NBS[lv]; build(); me = hole('Toi', 50, true); me.x = me.y = W / 2 + BLOCK / 2 - ROAD / 2; holes = [me, ...shuffle(NAMES.slice()).slice(0, NB).map((n, i) => hole(n, [0, 130, 200, 280, 320][i], false))]; timeLeft = TIME; stats(); }
     function grow(h, a) { h.area += a; h.r = Math.sqrt(h.area); }
     function ai(h, dt) {
       h.t -= dt; if (h.t > 0) return; h.t = .3 + Math.random() * .3;
@@ -390,7 +394,7 @@ MJ.add('trou', {
     function move(h, dx, dy, k, dt) { const l = Math.hypot(dx, dy); if (l < 1) return; const v = (150 + Math.min(90, h.r)) * k; h.x = clamp(h.x + dx / l * v * dt, h.r * .5, W - h.r * .5); h.y = clamp(h.y + dy / l * v * dt, h.r * .5, W - h.r * .5); }
     function step(dt) {
       if (state === 'run') { const v = ctl.vec(); move(me, v.x, v.y, Math.min(1, Math.hypot(v.x, v.y) / 50), dt); timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; return end(true); } }
-      for (const h of holes) if (!h.me && h.alive) { ai(h, dt); move(h, h.tx, h.ty, .85, dt); }
+      for (const h of holes) if (!h.me && h.alive) { ai(h, dt); move(h, h.tx, h.ty, HSP[lv], dt); }
       const hs = holes.filter(h => h.alive && (!h.me || state === 'run'));
       for (const o of objs) {
         if (o.into) { o.fall += dt * 3.2; o.x += (o.into.x - o.x) * Math.min(1, dt * 8); o.y += (o.into.y - o.y) * Math.min(1, dt * 8); continue; }

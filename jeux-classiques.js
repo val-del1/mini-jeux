@@ -13,7 +13,7 @@ MJ.add('morpion', {
     const O = '<svg viewBox="0 0 100 100"><circle class="o" pathLength="1" cx="50" cy="50" r="31" transform="rotate(-90 50 50)"/></svg>';
     let b, over, turn, timer, level = store.get('ttt_level', 'difficile');
     const t = store.get('ttt_tally', { w: 0, d: 0, l: 0 }), duo = store.get('ttt_duo', { x: 0, o: 0, d: 0 });
-    root.innerHTML = '<div class="play"><div class="seg" role="group" aria-label="Niveau"><button data-l="facile">Facile</button><button data-l="difficile">Difficile</button><button data-l="deux">À deux</button></div><div class="ttt board-box">' +
+    root.innerHTML = '<div class="play"><div class="seg" role="group" aria-label="Niveau"><button data-l="facile">Facile</button><button data-l="moyen">Moyen</button><button data-l="difficile">Difficile</button><button data-l="deux">À deux</button></div><div class="ttt board-box">' +
       Array.from({ length: 9 }, (_, i) => '<button class="cell" data-i="' + i + '" aria-label="Case ' + (i + 1) + '"></button>').join('') +
       '</div><p class="msg" id="tmsg"></p><button class="btn" id="tnew">Nouvelle partie</button></div>';
     const cells = [...root.querySelectorAll('.cell')], segs = [...root.querySelectorAll('.seg button')], msg = root.querySelector('#tmsg');
@@ -28,6 +28,7 @@ MJ.add('morpion', {
     function aiMove() {
       const free = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
       if (level === 'facile' && Math.random() < .6) return free[rnd(free.length)];
+      if (level === 'moyen' && Math.random() < .25) return free[rnd(free.length)];
       let best = -99, move = free[0];
       for (const i of free) { b[i] = 'O'; const s = mm(b, 'X', 1); b[i] = ''; if (s > best) { best = s; move = i; } }
       return move;
@@ -82,7 +83,10 @@ MJ.add('snake', {
     const ov = root.querySelector('#so'), txt = root.querySelector('#st'), go = root.querySelector('#sb');
     const stats = () => ui.stats([['Pommes', score], ['Record', best]]);
     const loadC = () => { C = { g1: col('--grass1'), g2: col('--grass2'), body: col('--c2'), dark: col('--snake-d'), red: col('--c1') }; };
-    const interval = () => Math.max(.065, .14 - score * .004);
+    const SPD = [[.19, .11, .003], [.14, .065, .004], [.11, .055, .0035], [.085, .045, .003]], bk = () => lv === 1 ? 'snake_best' : 'snake_best_' + lv;
+    let lv = MJ.diff(root, 'snake_lv', 1, v => { lv = v; best = store.get(bk(), 0); resetState(); from = s.map(p => ({ ...p })); state = 'idle'; txt.textContent = 'Mange les pommes, évite les murs et ta propre queue.'; go.textContent = 'Jouer'; ov.hidden = false; });
+    best = store.get(bk(), 0);
+    const interval = () => Math.max(SPD[lv][1], SPD[lv][0] - score * SPD[lv][2]);
     function placeFood() { let f; do { f = { x: rnd(N), y: rnd(N) }; } while (s.some(p => p.x === f.x && p.y === f.y)); food = f; foodT = 0; }
     function resetState() { s = [8, 7, 6, 5, 4].map(x => ({ x, y: 8 })); from = s.map(p => ({ ...p })); dir = DIRS.R; queue = []; score = 0; food = { x: 12, y: 8 }; foodT = 1; acc = 0; stats(); }
     function tick() {
@@ -92,7 +96,7 @@ MJ.add('snake', {
       if (h.x < 0 || h.y < 0 || h.x >= N || h.y >= N || body.some(p => p.x === h.x && p.y === h.y)) return die();
       s.unshift(h); if (!eat) s.pop();
       from = [old[0], ...old.slice(0, s.length - 1)];
-      if (eat) { score++; MJ.tone(520 + score * 12, .08, 'square', .06); if (score > best) { best = score; store.set('snake_best', best); } stats(); placeFood(); }
+      if (eat) { score++; MJ.tone(520 + score * 12, .08, 'square', .06); if (score > best) { best = score; store.set(bk(), best); } stats(); placeFood(); }
     }
     function draw(a) {
       const W = cv.width, c = W / N, sh = shake > 0 ? (Math.random() - .5) * shake * c * .4 : 0;
@@ -148,7 +152,7 @@ MJ.add('snake', {
 
 /* ---------- Memory ---------- */
 MJ.add('memory', {
-  name: 'Memory', c: '--c3', desc: 'Retrouve les 8 paires en un minimum de coups.',
+  name: 'Memory', c: '--c3', desc: 'Retrouve toutes les paires en un minimum de coups, de 6 à 12 paires.',
   thumb: '<svg viewBox="0 0 200 120" aria-hidden="true"><defs><pattern id="mst" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#8fadff"/></pattern></defs><g stroke="#1d1a2f" stroke-width="3"><rect x="26" y="36" width="32" height="46" rx="6" fill="#fff"/><rect x="66" y="36" width="32" height="46" rx="6" fill="url(#mst)"/><rect x="106" y="36" width="32" height="46" rx="6" fill="#fff"/><rect x="146" y="36" width="32" height="46" rx="6" fill="url(#mst)"/></g><path d="M42 47l3.5 8 8.5.4-6.6 5.4 2.3 8.2L42 64.3 34.3 69l2.3-8.2-6.6-5.4 8.5-.4z" fill="#ff9f1c"/><path d="M122 47l3.5 8 8.5.4-6.6 5.4 2.3 8.2-7.7-4.7-7.7 4.7 2.3-8.2-6.6-5.4 8.5-.4z" fill="#ff9f1c"/></svg>',
   rec() { const m = store.get('mem_best', null); return m != null ? 'Record : ' + m + ' coups' : null; },
   init(root) {
@@ -160,21 +164,30 @@ MJ.add('memory', {
       { c: '#7b3ff2', d: '<path d="M50 10L86 50L50 90L14 50Z"/>' },
       { c: '#e0a800', d: '<path d="M60 12A38 38 0 1 0 88 66A30 30 0 1 1 60 12Z"/>' },
       { c: '#ff6fb5', d: '<rect x="18" y="18" width="64" height="64" rx="12"/>' },
-      { c: '#14a3b8', d: '<path d="M58 8L22 56H46L40 92L80 40H55Z"/>' }
+      { c: '#14a3b8', d: '<path d="M58 8L22 56H46L40 92L80 40H55Z"/>' },
+      { c: '#b5651d', d: '<path d="M16 76H84V88H16ZM18 30L36 50L50 18L64 50L82 30V70H18Z"/>' },
+      { c: '#16955c', d: '<path d="M38 12H62V38H88V62H62V88H38V62H12V38H38Z"/>' },
+      { c: '#e8364f', d: '<path d="M50 8L86 29V71L50 92L14 71V29Z"/>' },
+      { c: '#3a5bdb', d: '<path d="M50 8C66 34 80 50 80 62A30 30 0 0 1 20 62C20 50 34 34 50 8Z"/>' }
     ];
+    const NP = [6, 8, 10, 12], COLS = [4, 4, 5, 6];
     let deck, open, lock, moves, pairs, timer, best = store.get('mem_best', null), cards = [];
     root.innerHTML = '<div class="play"><div class="mem board-box"></div><p class="msg"></p><button class="btn">Nouvelle partie</button></div>';
     const grid = root.querySelector('.mem'), msg = root.querySelector('.msg');
-    const stats = () => ui.stats([['Coups', moves], ['Paires', pairs + '/8'], ['Record', best == null ? '–' : best]]);
+    const bk = () => lv === 1 ? 'mem_best' : 'mem_best_' + lv;
+    let lv = MJ.diff(root, 'mem_lv', 1, v => { lv = v; best = store.get(bk(), null); deal(); });
+    best = store.get(bk(), null);
+    const stats = () => ui.stats([['Coups', moves], ['Paires', pairs + '/' + NP[lv]], ['Record', best == null ? '–' : best]]);
     const sync = () => cards.forEach((el, i) => { el.classList.toggle('up', deck[i].up || deck[i].done); el.classList.toggle('done', deck[i].done); });
     function deal() {
       clearTimeout(timer);
-      deck = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7]).map(k => ({ k, up: false, done: false }));
+      grid.style.gridTemplateColumns = 'repeat(' + COLS[lv] + ',minmax(0,1fr))';
+      deck = shuffle([...Array(NP[lv]).keys()].flatMap(k => [k, k])).map(k => ({ k, up: false, done: false }));
       open = []; lock = false; moves = 0; pairs = 0;
       grid.innerHTML = deck.map((c, i) => '<button class="card" data-i="' + i + '" aria-label="Carte ' + (i + 1) + '"><span class="face fback"></span><span class="face ffront" style="--k:' + S[c.k].c + '"><svg viewBox="0 0 100 100" fill="currentColor">' + S[c.k].d + '</svg></span></button>').join('');
       cards = [...grid.querySelectorAll('.card')];
       cards.forEach(el => el.onclick = () => flip(+el.dataset.i));
-      msg.textContent = 'Retourne deux cartes à la fois et retrouve les 8 paires.'; stats(); sync();
+      msg.textContent = 'Retourne deux cartes à la fois et retrouve les ' + NP[lv] + ' paires.'; stats(); sync();
     }
     function flip(i) {
       const c = deck[i]; if (lock || c.up || c.done) return;
@@ -183,8 +196,8 @@ MJ.add('memory', {
       moves++; const [a, b] = open;
       if (deck[a].k === deck[b].k) {
         deck[a].done = deck[b].done = true; pairs++; open = []; sync(); MJ.tone(660 + pairs * 40, .15);
-        if (pairs === 8) {
-          const rec = best == null || moves < best; if (rec) { best = moves; store.set('mem_best', best); }
+        if (pairs === NP[lv]) {
+          const rec = best == null || moves < best; if (rec) { best = moves; store.set(bk(), best); }
           msg.textContent = 'Terminé en ' + moves + ' coups' + (rec ? ', nouveau record !' : '.');
         }
       } else {

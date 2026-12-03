@@ -6,47 +6,134 @@ const rgbOf = c => (c.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
 const isDark = () => { const [r, g, b] = rgbOf(col('--card')); return r + g + b < 300; };
 
 /* ---------- Papier bulle ---------- */
+/* Grilles : '.' vide, 'o' bulle, 'x' bulle dure (2 coups), '*' bulle dorée (fait éclater ses voisines) */
+const BW_HEART = ['.oo...oo.', 'oooo.oooo', 'ooooooooo', 'ooooooooo', '.ooooooo.', '..ooooo..', '...ooo...', '....o....'];
+const bwOutline = (rows, mid) => rows.map((r, j) => [...r].map((ch, i) => {
+  if (ch === '.') return '.';
+  const at = (a, b) => (rows[b] || '')[a] || '.';
+  const edge = at(i - 1, j) === '.' || at(i + 1, j) === '.' || at(i, j - 1) === '.' || at(i, j + 1) === '.';
+  return edge ? 'x' : (mid && mid[0] === i && mid[1] === j ? '*' : ch);
+}).join(''));
+const BW_LEVELS = [
+  { name: 'Première feuille', shape: 'circle', rows: ['oooooo', 'oooooo', 'oooooo', 'oooooo', 'oooooo', 'oooooo'] },
+  { name: 'Cœur', shape: 'heart', rows: BW_HEART },
+  { name: 'Coffre', shape: 'square', rows: ['ooooooo', 'oxxxxxo', 'oxoooxo', 'oxoooxo', 'oxoooxo', 'oxxxxxo', 'ooooooo'] },
+  { name: 'Losange', shape: 'diamond', rows: ['....o....', '...ooo...', '..ooooo..', '.ooooooo.', 'ooooooooo', '.ooooooo.', '..ooooo..', '...ooo...', '....o....'] },
+  { name: 'Ruche', shape: 'hex', rows: ['oooooooo', 'o*oooo*o', 'oooooooo', 'ooo**ooo', 'oooooooo', 'o*oooo*o', 'oooooooo'] },
+  { name: 'Étoile', shape: 'star', rows: ['....o....', '...ooo...', 'ooooooooo', '.ooooooo.', '..oo*oo..', '.ooooooo.', '.ooo.ooo.', 'oo.....oo'] },
+  { name: 'Sourire', shape: 'circle', rows: ['..ooooo..', '.ooooooo.', 'ooxoooxoo', 'ooooooooo', 'oxoooooxo', 'ooxxxxxoo', '.ooooooo.', '..ooooo..'] },
+  { name: 'Flèche', shape: 'square', rows: ['...o...', '..ooo..', '.ooooo.', 'ooooooo', '..ooo..', '..oxo..', '..oxo..', '..ooo..'] },
+  { name: 'Damier', shape: 'diamond', rows: Array.from({ length: 8 }, (_, j) => Array.from({ length: 8 }, (_, i) => (i + j) % 2 ? 'x' : 'o').join('')) },
+  { name: 'Réaction en chaîne', shape: 'circle', rows: ['*oooooo*', 'o*oooo*o', 'oo*oo*oo', 'ooo**ooo', 'ooo**ooo', 'oo*oo*oo', 'o*oooo*o', '*oooooo*'] },
+  { name: 'Sablier', shape: 'hex', rows: ['ooooooooo', '.ooooooo.', '..ooooo..', '...oxo...', '....*....', '...oxo...', '..ooooo..', '.ooooooo.', 'ooooooooo'] },
+  { name: 'Cœur blindé', shape: 'heart', rows: bwOutline(BW_HEART, [4, 3]) },
+  { name: 'Fleur', shape: 'star', rows: ['..oo.oo..', '.oooxooo.', '.ooxxxoo.', '..xx*xx..', '.ooxxxoo.', '.oooxooo.', '..oo.oo..', '....o....', '...ooo...'] },
+  { name: 'Cible', shape: 'circle', rows: ['..xxxxx..', '.xooooox.', 'xooxxxoox', 'xoxo*oxox', 'xoxoooxox', 'xooxxxoox', '.xooooox.', '..xxxxx..'] },
+  { name: 'Château', shape: 'square', rows: ['o.o.o.o.o', 'ooooooooo', '.ooxxxoo.', '.oxoooxo.', '.oxo*oxo.', '.oxoooxo.', '.ooo.ooo.', '.ooo.ooo.'] }
+];
+const BW_SHAPES = ['circle', 'heart', 'square', 'diamond', 'hex', 'star'];
+const BW_NAMES = ['Motif', 'Mosaïque', 'Vitrail', 'Tapis', 'Constellation', 'Kaléidoscope'];
+function bwLevel(n) { // n à partir de 1
+  if (n <= BW_LEVELS.length) return BW_LEVELS[n - 1];
+  let s = n * 9301 + 49297; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const cols = 7 + (n % 3), rows = 7 + ((n >> 1) % 3), half = Math.ceil(cols / 2);
+  const tough = Math.min(.45, .12 + n * .012), gold = .05;
+  const grid = [];
+  for (let j = 0; j < rows; j++) {
+    const left = [];
+    for (let i = 0; i < half; i++) { const v = r(); left.push(v < .16 ? '.' : v < .16 + gold ? '*' : v < .16 + gold + tough ? 'x' : 'o'); }
+    grid.push(left.concat(left.slice(0, cols - half).reverse()).join(''));
+  }
+  return { name: BW_NAMES[n % BW_NAMES.length] + ' ' + (n - BW_LEVELS.length), shape: BW_SHAPES[n % BW_SHAPES.length], rows: grid };
+}
 MJ.add('bulle', {
-  name: 'Papier bulle', c: '--c3', group: 'satis', desc: 'Éclate toutes les bulles. Glisse le doigt pour en éclater plein.',
+  name: 'Papier bulle', c: '--c3', group: 'satis', desc: 'Des feuilles en forme de cœur, d’étoile, de ruche… Éclate tout, niveau après niveau.',
   thumb: (() => {
     let s = '<svg viewBox="0 0 200 120" aria-hidden="true">';
     const popped = [1, 4, 8, 9, 15];
     for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) {
       const k = j * 6 + i, x = 40 + i * 24, y = 32 + j * 28;
       if (popped.includes(k)) s += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="#3a5bdb" opacity=".45"/>';
+      else if (k === 10) s += '<circle cx="' + x + '" cy="' + y + '" r="11" fill="#ffd84a" stroke="#b07a00" stroke-width="2"/><circle cx="' + (x - 4) + '" cy="' + (y - 4) + '" r="3" fill="#fff"/>';
       else s += '<circle cx="' + x + '" cy="' + y + '" r="11" fill="#cfe0ff" stroke="#2c48b8" stroke-width="2"/><circle cx="' + (x - 4) + '" cy="' + (y - 4) + '" r="3" fill="#fff"/>';
     }
     return s + '</svg>';
   })(),
-  rec() { const t = store.get('bw_total', 0); return t ? plural(t, 'bulle éclatée', 'bulles éclatées') : null; },
+  rec() { const t = store.get('bw_total', 0), l = store.get('bw_max', 1); return t ? 'Niveau ' + l + ' · ' + plural(t, 'bulle', 'bulles') : null; },
   init(root) {
-    const N = 48, PAL = ['--c3', '--c6', '--c2', '--c4', '--c5', '--c7', '--c1'];
-    let popped, sheet = 0, total = store.get('bw_total', 0), down = false, refill;
-    root.innerHTML = '<div class="play"><div class="bw board-box"></div><p class="hint">Touche ou glisse sur les bulles. Le son rend la chose encore plus satisfaisante.</p><button class="btn">Nouvelle feuille</button></div>';
-    const board = root.querySelector('.bw');
-    const stats = () => ui.stats([['Feuille', popped + '/' + N], ['Total', total]]);
-    function fresh() {
-      clearTimeout(refill); popped = 0;
-      board.style.setProperty('--k', 'var(' + PAL[sheet++ % PAL.length] + ')');
-      board.innerHTML = Array.from({ length: N }, () => '<button class="bb in" aria-label="Bulle" style="animation-delay:' + (Math.random() * .25).toFixed(2) + 's"></button>').join('');
+    const PAL = ['--c3', '--c6', '--c2', '--c4', '--c5', '--c7', '--c1'];
+    let lvl = store.get('bw_cur', 1), max = store.get('bw_max', 1), total = store.get('bw_total', 0);
+    let cells, need, popped, down = false, last = null, timers = [];
+    root.innerHTML = '<div class="play"><div class="bw-nav"><button class="btn bw-prev" aria-label="Niveau précédent">◀</button><div class="bw-title"></div><button class="btn bw-next" aria-label="Niveau suivant">▶</button></div><div class="bw board-box"></div><p class="hint">Touche ou glisse sur les bulles. Les foncées résistent, les dorées font éclater leurs voisines.</p><button class="btn bw-again">Recommencer le niveau</button></div>';
+    const board = root.querySelector('.bw'), title = root.querySelector('.bw-title'), hint = root.querySelector('.hint');
+    const prev = root.querySelector('.bw-prev'), next = root.querySelector('.bw-next');
+    const stats = () => ui.stats([['Niveau', lvl], ['Bulles', popped + '/' + need], ['Total', total]]);
+    const later = (f, ms) => timers.push(setTimeout(f, ms));
+    function load(n) {
+      timers.forEach(clearTimeout); timers = [];
+      lvl = Math.max(1, Math.min(n, max)); store.set('bw_cur', lvl);
+      const L = bwLevel(lvl), cols = L.rows[0].length;
+      board.className = 'bw board-box s-' + L.shape;
+      board.style.setProperty('--k', 'var(' + PAL[(lvl - 1) % PAL.length] + ')');
+      board.style.setProperty('--cols', cols);
+      title.innerHTML = '<b>Niveau ' + lvl + '</b><span>' + L.name + '</span>';
+      prev.disabled = lvl <= 1; next.disabled = lvl >= max;
+      cells = []; need = 0; popped = 0;
+      let html = '';
+      L.rows.forEach((row, j) => [...row].forEach((ch, i) => {
+        if (ch === '.') { html += '<span class="be"></span>'; return; }
+        need++;
+        const t = ch === 'x' ? ' x' : ch === '*' ? ' g' : '';
+        html += '<button class="bb in' + t + '" data-i="' + i + '" data-j="' + j + '" aria-label="Bulle" style="animation-delay:' + ((i + j) * .025).toFixed(3) + 's"></button>';
+      }));
+      board.innerHTML = html;
+      board.querySelectorAll('.bb').forEach(b => { cells[b.dataset.j * cols + +b.dataset.i] = b; });
+      board._cols = cols;
+      hint.textContent = lvl === 1 ? 'Touche ou glisse sur les bulles pour les éclater.' : 'Les foncées résistent, les dorées font éclater leurs voisines.';
       stats();
     }
-    function popIt(b) {
+    function burst(b, chain) {
       if (!b || b.classList.contains('p')) return;
-      b.classList.remove('in'); b.classList.add('p'); popped++; total++;
-      MJ.pop(.7 + Math.random() * .7); MJ.buzz(8);
+      b.classList.remove('in', 'c'); b.classList.add('p'); popped++; total++;
+      MJ.pop((chain ? 1.1 : .7) + Math.random() * .6); MJ.buzz(chain ? 4 : 8);
       if (total % 10 === 0) store.set('bw_total', total);
+      if (b.classList.contains('g')) {
+        MJ.tone(880 + Math.random() * 200, .12, 'triangle', .06);
+        const cols = board._cols, i = +b.dataset.i, j = +b.dataset.j;
+        let d = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+          if (!di && !dj || i + di < 0 || i + di >= cols) continue;
+          const nb = cells[(j + dj) * cols + i + di];
+          if (nb && !nb.classList.contains('p')) later(() => burst(nb, true), 60 + (d++) * 35);
+        }
+      }
       stats();
-      if (popped === N) { store.set('bw_total', total); MJ.tone(784, .25, 'sine', .1); refill = setTimeout(fresh, 900); }
+      if (popped === need) done();
+    }
+    function hit(b) {
+      if (!b || b.classList.contains('p')) return;
+      if (b.classList.contains('x') && !b.classList.contains('c')) {
+        b.classList.remove('in'); b.classList.add('c'); MJ.tone(220, .06, 'square', .04); MJ.buzz(5); return;
+      }
+      burst(b, false);
+    }
+    function done() {
+      store.set('bw_total', total);
+      if (lvl === max) { max++; store.set('bw_max', max); }
+      MJ.tone(784, .2, 'sine', .1); later(() => MJ.tone(1047, .3, 'sine', .1), 160);
+      hint.textContent = 'Niveau ' + lvl + ' terminé ! Le suivant arrive…';
+      board.classList.add('won');
+      later(() => load(lvl + 1), 1300);
     }
     const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest && el.closest('.bb'); };
-    board.addEventListener('pointerdown', e => { down = true; popIt(at(e)); });
-    board.addEventListener('pointermove', e => { if (down) popIt(at(e)); });
-    const up = () => { down = false; };
+    board.addEventListener('pointerdown', e => { down = true; last = at(e); hit(last); });
+    board.addEventListener('pointermove', e => { if (!down) return; const b = at(e); if (b !== last) { last = b; hit(b); } });
+    const up = () => { down = false; last = null; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
-    root.querySelector('.btn').onclick = fresh;
-    fresh();
-    return { cleanup() { clearTimeout(refill); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); store.set('bw_total', total); } };
+    prev.onclick = () => load(lvl - 1); next.onclick = () => load(lvl + 1);
+    root.querySelector('.bw-again').onclick = () => load(lvl);
+    load(lvl);
+    return { cleanup() { timers.forEach(clearTimeout); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); store.set('bw_total', total); } };
   }
 });
 
@@ -129,6 +216,9 @@ MJ.add('tour', {
     let blocks, cur, falls, score, combo, state = 'idle', cam = 0, hue0, raf, last = 0, dark = isDark(), best = store.get('tour_best', 0);
     root.innerHTML = '<div class="play"><div class="cbox board-box" style="aspect-ratio:9/14"><canvas></canvas>' + MJ.overlay('w', 'Touche au bon moment pour poser le bloc. Un placement parfait fait grandir la tour.', 'Jouer') + '</div><p class="hint">Touche l’écran ou appuie sur Espace.</p></div>';
     const box = root.querySelector('.cbox'), ov = root.querySelector('#wo'), txt = root.querySelector('#wt'), go = root.querySelector('#wb');
+    const TSP = [[110, 4], [150, 6], [190, 7], [240, 8]], bk = () => lv === 1 ? 'tour_best' : 'tour_best_' + lv;
+    let lv = MJ.diff(root, 'tour_lv', 1, v => { lv = v; best = store.get(bk(), 0); reset(); state = 'idle'; txt.textContent = 'Touche au bon moment pour poser le bloc. Un placement parfait fait grandir la tour.'; go.textContent = 'Jouer'; ov.hidden = false; });
+    best = store.get(bk(), 0);
     const stats = () => ui.stats([['Étages', score], ['Record', best]]);
     const color = (i, l = dark ? 56 : 64) => 'hsl(' + ((hue0 + i * 9) % 360) + ' 72% ' + l + '%)';
     function newCur() { const p = blocks[blocks.length - 1], fromLeft = blocks.length % 2 === 1; cur = { x: fromLeft ? -p.w : LW, w: p.w, dir: fromLeft ? 1 : -1 }; }
@@ -148,13 +238,13 @@ MJ.add('tour', {
         if (cur.x + cur.w > Rr) falls.push({ x: Rr, y, w: cur.x + cur.w - Rr, vy: 0, rot: 0, vr: 2.5, i });
       }
       blocks.push({ x: L, w: Rr - L, flash: combo ? 1 : 0 }); score++;
-      if (score > best) { best = score; store.set('tour_best', best); }
+      if (score > best) { best = score; store.set(bk(), best); }
       stats(); newCur();
     }
     function end() { state = 'over'; MJ.tone(130, .4, 'sawtooth', .07); txt.textContent = 'Ta tour fait ' + plural(score, 'étage', 'étages') + '. Record : ' + best + '.'; go.textContent = 'Rejouer'; ov.hidden = false; }
     function step(dt) {
       if (state === 'run' || state === 'idle') {
-        const sp = 150 + Math.min(score, 40) * 6;
+        const sp = TSP[lv][0] + Math.min(score, 40) * TSP[lv][1];
         cur.x += cur.dir * sp * dt;
         if (cur.x > LW - cur.w * .2) cur.dir = -1; if (cur.x < -cur.w * .8) cur.dir = 1;
       }
