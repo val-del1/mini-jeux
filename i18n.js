@@ -239,7 +239,7 @@ const EN = {
 const DICT = lang === 'en' ? EN : null;
 const keys = DICT ? Object.keys(DICT).filter(k => k.length >= 3 && /[a-zà-ÿ’' ]/.test(k)).sort((a, b) => b.length - a.length) : [];
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const RX = keys.length ? new RegExp('(?<![\\p{L}])(?:' + keys.map(esc).join('|') + ')(?![\\p{L}])', 'gu') : null;
+const RX = keys.length ? new RegExp(keys.map(k => (/^\p{L}/u.test(k) ? '(?<!\\p{L})' : '') + esc(k) + (/\p{L}$/u.test(k) ? '(?!\\p{L})' : '')).join('|'), 'gu') : null;
 const cache = new Map();
 function tr(s) {
   if (!DICT || typeof s !== 'string' || !s) return s;
@@ -261,7 +261,7 @@ if (C2) for (const f of ['fillText', 'strokeText', 'measureText']) { const o = C
 // Page
 const done = new WeakMap(), ATTR = ['aria-label', 'title', 'placeholder'];
 function node(n) {
-  if (n.nodeType === 3) { if (done.get(n) === n.data) return; const v = tr(n.data); if (v !== n.data) n.data = v; done.set(n, n.data); return; }
+  if (n.nodeType === 3) { const pn = n.parentNode; if (!pn || pn.nodeName === 'SCRIPT' || pn.nodeName === 'STYLE' || done.get(n) === n.data) return; const v = tr(n.data); if (v !== n.data) n.data = v; done.set(n, n.data); return; }
   if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE') return;
   for (const a of ATTR) { const v = n.getAttribute(a); if (v) { const t = tr(v); if (t !== v) n.setAttribute(a, t); } }
   for (let c = n.firstChild; c; c = c.nextSibling) node(c);
