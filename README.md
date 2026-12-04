@@ -57,3 +57,7 @@ Chaque jeu s'enregistre avec `MJ.add(id, { name, c, desc, group, thumb, rec, ini
 - `thumb` : le dessin SVG de la carte d'accueil
 - `rec()` : le texte du record affiché sur la carte
 - `init(root)` : dessine le jeu dans `root` et renvoie `{ key, keyup, cleanup }`
+
+## Terres de pixels (jeu à part)
+
+Le dossier `terres-de-pixels/` contient un jeu indépendant de l'app Mini-jeux : un jeu de conquête de territoire contre des bots. Un seul fichier, `terres-de-pixels/index.html`, qui marche sur téléphone et ordinateur, en français et en anglais. Avec GitHub Pages, il est jouable à l'adresse `https://val-del1.github.io/mini-jeux/terres-de-pixels/`.
